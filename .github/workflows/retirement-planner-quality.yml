@@ -44,6 +44,8 @@ jobs:
           assert(source.includes("addEventListener('hashchange'"),'Back/Forward navigation handled');
           assert(source.includes('aria-pressed'),'Selected state conveyed');
           assert(source.includes('class="table-scroll"'),'Wide table scrollable');
+          assert(source.includes('id="singleError"'),'Payout validation error is associated with input');
+          assert(source.includes('singlePHP = payout * phpPer;'),'Valid payout commits canonical amount only after validation');
           JS
       - name: Install actual Chromium UI test dependencies
         run: |
@@ -81,7 +83,20 @@ jobs:
                 await page.locator('button[data-s="0.5"]').click();
                 assert.equal(await page.locator('button[data-s="0.5"]').getAttribute('aria-pressed'),'true');
                 assert.equal(await page.locator('button[data-s="1"]').getAttribute('aria-pressed'),'false');
+                const previousPayout = await page.locator('#jSingle').textContent();
+                await page.locator('#single').fill('-200');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'true');
+                assert.match(await page.locator('#singleError').textContent(),/zero or greater/);
+                assert.equal(await page.locator('#jSingle').textContent(),previousPayout,'Negative annuity draft must not replace results');
+                await page.locator('#single').fill('');
+                assert.equal(await page.locator('#jSingle').textContent(),previousPayout,'Blank annuity draft must preserve results');
+                await page.locator('#single').fill('25000');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'false');
+                assert.equal((await page.locator('#singleError').textContent()).trim(),'');
+                assert.notEqual(await page.locator('#jSingle').textContent(),previousPayout,'Valid annuity value recalculates');
+                await page.locator('#single').fill('-10');
                 await page.locator('#cur').selectOption('USD');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'false','Currency change restores a valid payout display');
                 assert.equal(await page.locator('#rate').isEnabled(),true);
                 const beforeInvalidRate = await page.locator('#jSingle').textContent();
                 const beforeSssResult = await page.locator('#p65').textContent();
