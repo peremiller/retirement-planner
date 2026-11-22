@@ -30,7 +30,7 @@
   .ratewrap{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px}
   .ratewrap input{width:90px}
   .rate-error{color:var(--bad);font-size:12px;margin-top:5px;max-width:26rem}
-  #rate[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
+  #rate[aria-invalid="true"],#single[aria-invalid="true"]{border-color:var(--bad);outline-color:var(--bad)}
   .tabs{display:flex; gap:8px; margin:22px 0; flex-wrap:wrap}
   .tab{
     background:var(--panel); border:1px solid var(--line); color:var(--muted);
@@ -240,7 +240,8 @@
       <div class="row2">
         <div>
           <label for="single">Single-life monthly payout</label>
-          <input id="single" type="number" value="20000" min="0" step="500" />
+          <input id="single" type="number" value="20000" min="0" step="500" aria-invalid="false" aria-describedby="singleError" />
+          <div id="singleError" class="rate-error" role="alert"></div>
           <div class="hint">Largest option — ends at your death</div>
         </div>
         <div>
@@ -335,6 +336,8 @@ $('cur').addEventListener('change', e=>{
   $('rate').setAttribute('aria-invalid','false');
   $('rateHint').textContent = '';
   $('single').value = Math.round(singlePHP/phpPer);   // re-display payout in new currency
+  $('single').setAttribute('aria-invalid','false');
+  $('singleError').textContent = '';
   calcAll();
 });
 $('rate').addEventListener('input', e=>{
@@ -494,7 +497,19 @@ function calcJS(){
       : `<span class="pill good">Reduction estimated to be actuarially fair — enter your insurer's quote to compare.</span>`);
 }
 
-$('single').addEventListener('input', e=>{ singlePHP=(parseFloat(e.target.value)||0)*phpPer; calcJS(); });
+$('single').addEventListener('input', e=>{
+  const draft = e.target.value.trim();
+  const payout = Number(draft);
+  if (!draft || !Number.isFinite(payout) || payout < 0) {
+    e.target.setAttribute('aria-invalid','true');
+    $('singleError').textContent = 'Enter a monthly payout of zero or greater. Previous results are preserved.';
+    return;
+  }
+  e.target.setAttribute('aria-invalid','false');
+  $('singleError').textContent = '';
+  singlePHP = payout * phpPer;
+  calcJS();
+});
 ['ageA','sexA','ageB','sexB','redOverride','disc'].forEach(id=>$(id).addEventListener('input',calcJS));
 ['kids','basis'].forEach(id=>$(id).addEventListener('change',calcSurv));
 
