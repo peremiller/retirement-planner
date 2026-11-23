@@ -350,8 +350,13 @@ $('rate').addEventListener('input', e=>{
   }
   e.target.setAttribute('aria-invalid','false');
   $('rateHint').textContent = '';
+  // A partial/invalid payout draft must not replace the last valid PHP amount.
+  const payoutDraft = $('single').value.trim();
+  const displayedPayout = Number(payoutDraft);
   phpPer = parsed;
-  singlePHP = (parseFloat($('single').value)||0)*phpPer;
+  if (payoutDraft !== '' && Number.isFinite(displayedPayout) && displayedPayout >= 0 && Number.isFinite(displayedPayout * phpPer)) {
+    singlePHP = displayedPayout * phpPer;
+  }
   calcAll();
 });
 

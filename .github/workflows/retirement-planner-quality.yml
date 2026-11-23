@@ -111,6 +111,18 @@ jobs:
                 assert.equal((await page.locator('#rateHint').textContent()).trim(),'');
                 assert.notEqual(await page.locator('#p65').textContent(),beforeSssResult,'Valid rate updates SSS currency estimate');
                 assert.equal(await page.locator('#jSingle').textContent(),beforeInvalidRate,'Valid rate retains displayed foreign annuity amount');
+                const canonicalBeforeDraft = await page.evaluate(() => singlePHP);
+                await page.locator('#single').fill('');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'true');
+                await page.locator('#rate').fill('80');
+                assert.equal(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Rate edits cannot erase payout when draft is blank');
+                await page.locator('#single').fill('-15');
+                await page.locator('#rate').fill('65');
+                assert.equal(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Rate edits cannot replace payout when draft is negative');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'true');
+                await page.locator('#single').fill('25000');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'false');
+                assert.notEqual(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Valid payout can be committed after invalid drafts');
                 await page.locator('#cur').selectOption('PHP');
                 assert.equal(await page.locator('#rate').isDisabled(),true);
                 const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
