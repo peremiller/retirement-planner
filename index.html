@@ -505,7 +505,7 @@ function calcJS(){
 $('single').addEventListener('input', e=>{
   const draft = e.target.value.trim();
   const payout = Number(draft);
-  if (!draft || !Number.isFinite(payout) || payout < 0) {
+  if (!draft || !Number.isFinite(payout) || payout < 0 || !Number.isFinite(payout * phpPer)) {
     e.target.setAttribute('aria-invalid','true');
     $('singleError').textContent = 'Enter a monthly payout of zero or greater. Previous results are preserved.';
     return;

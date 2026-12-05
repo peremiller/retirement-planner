@@ -120,6 +120,9 @@ jobs:
                 await page.locator('#rate').fill('65');
                 assert.equal(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Rate edits cannot replace payout when draft is negative');
                 assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'true');
+                await page.locator('#single').fill('1e308');
+                assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'true','Finite input with overflowing conversion must be invalid');
+                assert.equal(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Overflow must preserve canonical payout');
                 await page.locator('#single').fill('25000');
                 assert.equal(await page.locator('#single').getAttribute('aria-invalid'),'false');
                 assert.notEqual(await page.evaluate(() => singlePHP),canonicalBeforeDraft,'Valid payout can be committed after invalid drafts');
